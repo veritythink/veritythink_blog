@@ -25,8 +25,8 @@ POSTS_ROOT = ROOT / 'content' / 'posts'
 
 # Public URL configuration. At live cutover these become
 # BASE = '' and SITE_URL = 'https://blog.veritythink.com'.
-BASE = '/veritythink_blog'
-SITE_URL = 'https://andrejverity.github.io'
+BASE = ''
+SITE_URL = 'https://blog.veritythink.com'
 
 # The import step blocks every private source ID (sheet, Posts folder, all
 # source Docs); this is defence-in-depth with the two public-known IDs plus
@@ -86,7 +86,7 @@ def load_config():
         'site_title': cfg.get('site_title') or 'verity•think',
         'tagline': cfg.get('tagline') or 'Humanitarian ideas. Technology. Possibility.',
         'rss_enabled': (cfg.get('rss_enabled') or 'yes').lower() == 'yes',
-        'preview_banner': cfg.get('preview_banner') or 'Preview of the migrated blog. Not the live blog.',
+        'preview_banner': cfg.get('preview_banner') or '',
         'nav': sorted([(k[:-6], cfg[k]) for k in cfg if k.startswith('nav_') and k.endswith('_label') and cfg.get(k[:-6] + '_url')],
                       key=lambda x: x[0]),
     }
@@ -131,13 +131,13 @@ def page_head(title, cfg, extra_css='', post=None):
         metadata += '<script type="application/ld+json">' + json.dumps(structured, ensure_ascii=False).replace('<', '\\u003c') + '</script>'
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            '<meta name="robots" content="noindex,nofollow">'
-            '<link rel="alternate" type="application/rss+xml" title="' + esc(cfg['site_title']) + '" href="' + BASE + '/feed.xml">'
+            + ('<meta name="robots" content="noindex,nofollow">' if post and post['kind'] == 'new-test' else '')
+            + '<link rel="alternate" type="application/rss+xml" title="' + esc(cfg['site_title']) + '" href="' + BASE + '/feed.xml">'
             + metadata + '<title>' + esc(title) + '</title><style>' + CSS + extra_css + '</style></head><body>')
 
 def chrome_top(cfg, edition_left='', edition_right=''):
     nav = ''.join('<a href="' + esc(u) + '">' + esc(l) + '</a>' for l, u in nav_items(cfg))
-    out = '<div class="banner">' + esc(cfg['preview_banner']) + '</div><div class="wrap">'
+    out = ('<div class="banner">' + esc(cfg['preview_banner']) + '</div>' if cfg['preview_banner'] else '') + '<div class="wrap">'
     out += '<div class="topbar"><a class="feed" href="' + BASE + '/feed.xml">RSS</a><nav>' + nav + '</nav></div>'
     out += ('<header class="masthead"><a class="name" href="' + BASE + '/">' + esc(cfg['site_title']) + '</a>'
             '<p class="tagline">' + esc(cfg['tagline']) + '</p></header>')
@@ -210,7 +210,7 @@ def render_index(archive_posts, cfg):
 
 def render_redirect(post):
     target = canonical(post)
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">'
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<link rel="canonical" href="' + SITE_URL + target + '">'
             '<meta http-equiv="refresh" content="0; url=' + esc(target) + '">'
             '<title>' + esc(post['title']) + '</title></head><body>'
@@ -269,7 +269,7 @@ def build():
     (OUT / 'index.html').write_text(render_index(archive, cfg))
     if cfg['rss_enabled']:
         (OUT / 'feed.xml').write_text(render_feed([p for p in archive if p.get('rss_eligible', True)], cfg))
-    (OUT / 'robots.txt').write_text('User-agent: *\nDisallow: /\n')
+    (OUT / 'robots.txt').write_text('User-agent: *\nAllow: /\n')
     manifest = {'posts': [{'folder': p['date'] + '-' + p['slug'], 'post_id': p['id'], 'date': p['date'], 'kind': p['kind']} for p in archive + test],
                 'archive_posts': sum(p['kind'] == 'archive' for p in archive), 'new_posts': sum(p['kind'] == 'new' for p in archive), 'rss_emitted': cfg['rss_enabled'],
                 'image_sha256': {(p['date'] + '-' + p['slug']) + '/' + n: hashlib.sha256((POSTS_ROOT / (p['date'] + '-' + p['slug']) / 'images' / n).read_bytes()).hexdigest()
