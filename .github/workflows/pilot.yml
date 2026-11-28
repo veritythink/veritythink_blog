@@ -123,7 +123,7 @@ jobs:
           for folder, rels in sorted(by_folder.items()):
               assert 'post.json' in rels, 'Missing post.json: ' + folder
               post = json.loads((root/'posts'/folder/'post.json').read_text())
-              assert set(post) - {'teaser','seo_description','rss_eligible'} == {'id','slug','title','date','display_date','timestamp_utc','original_url','kind','html','images'}, folder
+              assert set(post) - {'teaser','seo_description','rss_eligible','thumbnail'} == {'id','slug','title','date','display_date','timestamp_utc','original_url','kind','html','images'}, folder
               assert post['kind'] in {'archive', 'new-test', 'new'}, folder
               assert post['date'] + '-' + post['slug'] == folder, folder + ': folder must stay date-first and match slug'
               if post['original_url'] is not None:
@@ -137,7 +137,9 @@ jobs:
               for b in blocked:
                   assert b not in low, folder + ': blocked content ' + b
               assert len(post['html']) < 1_000_000, folder + ': article too large'
-              assert post['html'].count('<img ') == len(post['images']), folder + ': image count'
+              assert post['html'].count('<img ') == len(post['images']) - (1 if post.get('thumbnail') else 0), folder + ': image count'
+              if 'thumbnail' in post:
+                  assert post['thumbnail'] in post['images'], folder + ': thumbnail must be a post image'
               expected = {'images/' + n for n in post['images']}
               assert set(rels) == {'post.json'} | expected, folder + ': file list mismatch'
               for n in post['images']:
