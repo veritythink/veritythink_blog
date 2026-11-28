@@ -68,6 +68,32 @@ footer a{color:var(--grey)}footer a:hover{color:var(--red)}
 article{margin-top:34px}.body{font-size:18px}.body>p:first-child{font-size:21px}footer{display:block}.postnav{flex-direction:column}.postnav a{max-width:100%}.postnav .next{text-align:left}}
 '''
 
+CSS += '''
+/* direction A: dark header, red edge, pale cards */
+:root{--red:#d73a42;--ink:#17181e;--line:#e6e7eb;--grey:#61666c}
+html,body{overflow-x:hidden}
+a:hover{color:#a72b31}
+.topbar,.masthead{background:#17181e;clip-path:inset(0 -100vmax)}
+.topbar{padding:18px 0 0;color:#d1d1d2}.topbar .feed{color:#d1d1d2}.topbar .feed:hover,.topbar nav a:hover{color:#ff6a72}
+.topbar nav a{color:#fff}
+.masthead{position:relative;border-bottom:0;text-align:left;padding:34px 0 60px}
+.masthead::after{content:"";position:absolute;left:-100vmax;right:-100vmax;bottom:0;height:8px;background:#d73a42}
+.name{color:#fff}.tagline{color:#ff6a72;font-weight:700;margin-top:18px}
+.edition{border-bottom:0;padding:22px 0 0;color:#61666c}
+main .count{border-bottom:0;color:#d73a42;font-weight:700}
+main .list{margin-top:28px}
+main .list .entry{background:#f7f8fb;border-left:6px solid #d73a42;border-bottom:0;padding:30px 28px;margin-bottom:28px}
+main .list .when{color:#d73a42;font-weight:700}
+main .list h2{font-weight:bold}main .list a:hover h2{color:#d73a42}
+.kicker{font-weight:700;color:#d73a42}
+article h1{font-weight:bold}
+.body{line-height:1.8}.body p{margin-bottom:28px}
+.body blockquote{border-left:6px solid #d73a42}
+.postnav{border-top:6px solid #d73a42}
+.note{border-left:6px solid #d73a42}
+@media(max-width:600px){.masthead{padding:26px 0 44px}main .list .entry{padding:22px 18px}}
+'''
+
 LIST_CSS = '''.list{max-width:750px;margin:44px auto 60px}.list a{text-decoration:none;color:var(--ink)}
 .list a:hover h2{color:var(--red)}.list h2{font:normal clamp(24px,4vw,34px)/1.18 Georgia,serif;letter-spacing:-.02em;margin:6px 0 8px}
 .list .when{font:11px system-ui,sans-serif;color:var(--grey);letter-spacing:.1em;text-transform:uppercase}
