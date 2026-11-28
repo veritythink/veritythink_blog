@@ -128,12 +128,12 @@ def load_posts():
     posts = []
     for folder in sorted(p for p in POSTS_ROOT.iterdir() if p.is_dir()):
         post = json.loads((folder / 'post.json').read_text())
-        assert set(post) - {'teaser', 'seo_description', 'rss_eligible'} == {'id', 'slug', 'title', 'date', 'display_date', 'timestamp_utc', 'original_url', 'kind', 'html', 'images'}, folder.name
+        assert set(post) - {'teaser', 'seo_description', 'rss_eligible', 'thumbnail'} == {'id', 'slug', 'title', 'date', 'display_date', 'timestamp_utc', 'original_url', 'kind', 'html', 'images'}, folder.name
         assert post['date'] + '-' + post['slug'] == folder.name, folder.name + ': folder must stay date-first and match slug'
         low = post['html'].lower()
         for b in BLOCKED:
             assert b not in low, folder.name + ': blocked content ' + b
-        assert post['html'].count('<img ') == len(post['images']), folder.name + ': image count'
+        assert post['html'].count('<img ') == len(post['images']) - (1 if post.get('thumbnail') else 0), folder.name + ': image count'
         for name in post['images']:
             assert (folder / 'images' / name).is_file(), folder.name + ': missing ' + name
         posts.append((folder.name, post))
@@ -154,6 +154,9 @@ def page_head(title, cfg, extra_css='', post=None):
                 '<meta name="twitter:card" content="summary">'
                 '<meta name="twitter:title" content="' + esc(title) + '">'
                 '<meta name="twitter:description" content="' + esc(description) + '">')
+    if post and post.get('thumbnail'):
+        img_url = SITE_URL + canonical(post) + 'images/' + post['thumbnail']
+        metadata += '<meta property="og:image" content="' + esc(img_url) + '"><meta name="twitter:image" content="' + esc(img_url) + '">'
     if post:
         metadata += ('<meta name="author" content="Andrej Verity">'
                      '<meta property="article:published_time" content="' + esc(post.get('timestamp_utc') or post['date']) + '">')
@@ -255,16 +258,17 @@ def img_size(path):
 
 def thumb(post):
     m = __import__('re').search(r'<img[^>]*src="images/([^"]+)"', post['html'])
-    if not m:
+    explicit = post.get('thumbnail')
+    if not m and not explicit:
         return ''
-    name = m.group(1)
+    name = explicit or m.group(1)
     try:
         size = img_size(POSTS_ROOT / (post['date'] + '-' + post['slug']) / 'images' / name)
     except Exception:
         size = None
-    if not size or min(size) < 300:
+    if not size or (min(size) < 300 and not explicit):
         return ''
-    return ('<a class="th' + (' cv' if size[0] < size[1] * 0.9 else '') + '" href="' + canonical(post) + '" tabindex="-1" aria-hidden="true"><img src="' + canonical(post)
+    return ('<a class="th' + (' cv' if (not explicit and size[0] < size[1] * 0.9) else '') + '" href="' + canonical(post) + '" tabindex="-1" aria-hidden="true"><img src="' + canonical(post)
             + 'images/' + esc(name) + '" alt="" loading="lazy"></a>')
 
 def render_index(archive_posts, cfg):
