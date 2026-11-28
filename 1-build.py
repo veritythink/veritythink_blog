@@ -79,6 +79,11 @@ a:hover{color:#a72b31}
 .masthead{position:relative;border-bottom:0;text-align:left;padding:34px 0 60px}
 .masthead::after{content:"";position:absolute;left:-100vmax;right:-100vmax;bottom:0;height:8px;background:#d73a42}
 .name{color:#fff}.tagline{color:#ff6a72;font-weight:700;margin-top:18px}
+.topbar{justify-content:flex-end;padding-bottom:8px}.topbar nav.sm a{color:#fff;text-decoration:none;margin-left:26px;padding-bottom:3px;border-bottom:2px solid transparent}
+.topbar nav.sm a:hover{color:#ff6a72}.topbar nav.sm a.cur{border-bottom-color:#d73a42}
+.mt{display:none}.mb{display:none;cursor:pointer;color:#fff}
+.backblog{font:13px system-ui,sans-serif;margin:30px 0 0}.backblog a{color:var(--ink);text-decoration:none}.backblog a:hover{color:var(--red)}
+@media(max-width:600px){.topbar{flex-wrap:wrap}.mb{display:block;margin-left:auto;padding:6px 0}.topbar nav.sm{display:none;width:100%;flex-direction:column;padding:8px 0 4px}.mt:checked~nav.sm{display:flex}.topbar nav.sm a{margin:0;padding:10px 0;border-bottom:1px solid #2c2d35}.topbar nav.sm a.cur{border-bottom-color:#d73a42}}
 .name{transition:color .24s ease-out}.name .dot{color:#d73a42}.name:hover{color:#d73a42}
 .edition{border-bottom:0;padding:22px 0 0;color:#61666c}
 main .count{border-bottom:0;color:#d73a42;font-weight:700}
@@ -173,11 +178,15 @@ def page_head(title, cfg, extra_css='', post=None):
             + '<link rel="icon" type="image/png" sizes="96x96" href="' + BASE + '/favicon-96x96.png">'
             + metadata + '<title>' + esc(title) + '</title><style>' + CSS + extra_css + '</style></head><body>')
 
+SHARED_MENU = [('Home', 'https://veritythink.com/'), ('Blog', 'https://blog.veritythink.com/'), ('Papers', 'https://veritythink.com/papers/'), ('Workshop', 'https://workshop.veritythink.com/'), ('About', 'https://veritythink.com/about/')]
+
 def chrome_top(cfg, edition_left='', edition_right=''):
     nav = ''.join('<a href="' + esc(u) + '">' + esc(l) + '</a>' for l, u in nav_items(cfg))
     out = ('<div class="banner">' + esc(cfg['preview_banner']) + '</div>' if cfg['preview_banner'] else '') + '<div class="wrap">'
-    out += '<div class="topbar"><a class="feed" href="' + BASE + '/feed.xml">RSS</a><nav>' + nav + '</nav></div>'
-    out += ('<header class="masthead"><a class="name" href="' + BASE + '/">' + esc(cfg['site_title']).replace('\u2022', '<span class="dot">\u2022</span>') + '</a>'
+    menu = ''.join('<a href="' + u + '"' + (' class="cur" aria-current="page"' if l == 'Blog' else '') + '>' + l + '</a>' for l, u in SHARED_MENU)
+    out += ('<div class="topbar"><input type="checkbox" id="mt" class="mt"><label for="mt" class="mb" aria-label="Menu">Menu &#9776;</label>'
+            '<nav class="sm">' + menu + '</nav></div>')
+    out += ('<header class="masthead"><a class="name" href="https://veritythink.com/">' + esc(cfg['site_title']).replace('\u2022', '<span class="dot">\u2022</span>') + '</a>'
             '<p class="tagline">' + esc(cfg['tagline']) + '</p></header>')
     if edition_left or edition_right:
         out += '<div class="edition"><span>' + esc(edition_left) + '</span><span>' + esc(edition_right) + '</span></div>'
@@ -198,7 +207,7 @@ def nav_items(cfg):
 def chrome_foot(cfg):
     nav = ' &nbsp;·&nbsp; '.join('<a href="' + esc(u) + '">' + esc(l) + '</a>' for l, u in nav_items(cfg))
     return ('<footer><span>' + esc(cfg['site_title']) + ' / An independent space for ideas.</span>'
-            '<span>' + nav + ' &nbsp;·&nbsp; <a href="' + BASE + '/feed.xml">RSS feed</a></span></footer></div></body></html>')
+            '<span><a href="https://veritythink.com/contact/">Contact</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/andrejverity/">LinkedIn</a> &nbsp;·&nbsp; <a href="' + BASE + '/feed.xml">RSS feed</a></span></footer></div></body></html>')
 
 def canonical(post):
     return BASE + '/post/' + post['date'] + '-' + post['slug'] + '/'
@@ -229,7 +238,7 @@ def render_article(post, prev_post, next_post, cfg):
             + '<div class="byline">Andrej Verity &nbsp; / &nbsp; <time datetime="' + post['date'] + '">' + esc(post['display_date']) + '</time></div>'
             + '<div class="body">' + post['html'] + '</div>'
             + ('<aside class="note">' + note + '</aside>' if note else '')
-            + '<nav class="postnav">' + nav + '</nav></article></main>'
+            + '<p class="backblog"><a href="' + BASE + '/">&larr; Back to the blog</a></p><nav class="postnav">' + nav + '</nav></article></main>'
             + chrome_foot(cfg))
     return page_head(post['title'] + ' | ' + cfg['site_title'], cfg, post=post) + body
 
