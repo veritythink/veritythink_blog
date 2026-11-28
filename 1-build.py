@@ -79,6 +79,7 @@ a:hover{color:#a72b31}
 .masthead{position:relative;border-bottom:0;text-align:left;padding:34px 0 60px}
 .masthead::after{content:"";position:absolute;left:-100vmax;right:-100vmax;bottom:0;height:8px;background:#d73a42}
 .name{color:#fff}.tagline{color:#ff6a72;font-weight:700;margin-top:18px}
+.name{transition:color .24s ease-out}.name .dot{color:#d73a42}.name:hover{color:#d73a42}
 .edition{border-bottom:0;padding:22px 0 0;color:#61666c}
 main .count{border-bottom:0;color:#d73a42;font-weight:700}
 main .list{margin-top:28px}
@@ -176,7 +177,7 @@ def chrome_top(cfg, edition_left='', edition_right=''):
     nav = ''.join('<a href="' + esc(u) + '">' + esc(l) + '</a>' for l, u in nav_items(cfg))
     out = ('<div class="banner">' + esc(cfg['preview_banner']) + '</div>' if cfg['preview_banner'] else '') + '<div class="wrap">'
     out += '<div class="topbar"><a class="feed" href="' + BASE + '/feed.xml">RSS</a><nav>' + nav + '</nav></div>'
-    out += ('<header class="masthead"><a class="name" href="' + BASE + '/">' + esc(cfg['site_title']) + '</a>'
+    out += ('<header class="masthead"><a class="name" href="' + BASE + '/">' + esc(cfg['site_title']).replace('\u2022', '<span class="dot">\u2022</span>') + '</a>'
             '<p class="tagline">' + esc(cfg['tagline']) + '</p></header>')
     if edition_left or edition_right:
         out += '<div class="edition"><span>' + esc(edition_left) + '</span><span>' + esc(edition_right) + '</span></div>'
