@@ -189,7 +189,11 @@ def sanitize(source, title, folder, archive=True):
             ext = 'jpg' if fmt == 'jpeg' else fmt
             name = 'image-' + str(len(images)+1) + '.' + ext
             images.append((name, raw))
-            return '<img src="images/' + name + '" alt="' + ('Illustration ' + str(len(images)) + ' from the original post' if archive else 'Article illustration ' + str(len(images))) + '" loading="lazy"/>'
+            generic = 'Illustration ' + str(len(images)) + ' from the original post' if archive else 'Article illustration ' + str(len(images))
+            alt = ' '.join((n.attrs.get('alt') or n.attrs.get('title') or '').split())[:500]
+            if not alt or any(x in alt.lower() for x in ('docs.google.com', 'drive.google.com', '<', 'data:image')) or any(fid in alt for fid in FORBIDDEN_IDS):
+                alt = generic
+            return '<img src="images/' + name + '" alt="' + html.escape(alt, quote=True) + '" loading="lazy"/>'
         inner = ''.join(render(c) for c in n.children)
         if n.tag == 'p' and not n.text().strip() and not n.contains_image():
             return ''
