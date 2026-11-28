@@ -102,6 +102,39 @@ def output_publish(value):
         with open(target, 'a') as f:
             f.write('publish=' + ('true' if value else 'false') + '\n')
 
+def _all_imgs(n):
+    out = []
+    for c in n.children if isinstance(n, Node) else []:
+        if isinstance(c, Node):
+            if c.tag == 'img':
+                out.append(c)
+            out.extend(_all_imgs(c))
+    return out
+
+def _has_tag(n, tag):
+    return isinstance(n, Node) and (n.tag == tag or any(_has_tag(c, tag) for c in n.children))
+
+def _image_dims(d):
+    import struct
+    if d[:8] == b'\x89PNG\r\n\x1a\n':
+        return struct.unpack('>II', d[16:24])
+    if d[:2] == b'\xff\xd8':
+        i = 2
+        while i + 9 < len(d):
+            if d[i] != 0xFF:
+                i += 1
+                continue
+            m = d[i + 1]
+            if m in (0xD8, 0x01) or 0xD0 <= m <= 0xD7:
+                i += 2
+                continue
+            n = struct.unpack('>H', d[i + 2:i + 4])[0]
+            if 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):
+                h, w = struct.unpack('>HH', d[i + 5:i + 9])
+                return w, h
+            i += 2 + n
+    return None
+
 def sanitize(source, title, folder, archive=True):
     tree = Tree()
     tree.feed(source)
@@ -118,6 +151,24 @@ def sanitize(source, title, folder, archive=True):
             raise RuntimeError('Article source-link header changed; manual review required: ' + folder)
     for n in parts[:3] if archive else parts[:1]:
         tree.body.children.remove(n)
+    # Optional "Thumbnail" section: the LAST h1/h2 whose text is exactly "Thumbnail".
+    # Everything from it (and a rule just before it) to the end of the Doc is cut from the post.
+    thumb_node = None
+    kids = tree.body.children
+    marks = [i for i, c in enumerate(kids) if isinstance(c, Node) and c.tag in ('h1', 'h2') and norm(c.text()).lower() == 'thumbnail']
+    if marks:
+        at = marks[-1]
+        section = kids[at + 1:]
+        for c in section:
+            found = _all_imgs(c) if isinstance(c, Node) else []
+            if found:
+                thumb_node = found[0]
+                break
+        del kids[at:]
+        while kids and ((isinstance(kids[-1], Node) and kids[-1].tag == 'hr') or (isinstance(kids[-1], Node) and _has_tag(kids[-1], 'hr') and not kids[-1].text().strip() and not kids[-1].contains_image()) or (isinstance(kids[-1], str) and not kids[-1].strip())):
+            kids.pop()
+        if thumb_node is None:
+            print('WARNING: Thumbnail section has no image, using the first post image: ' + folder, file=sys.stderr)
     images = []
     allowed = {'p', 'a', 'img', 'strong', 'em', 'b', 'i', 'u', 'br', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'blockquote', 'hr'}
     forbidden = {'script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button'}
@@ -160,11 +211,25 @@ def sanitize(source, title, folder, archive=True):
             return '<hr/>'
         return '<' + n.tag + '>' + inner + '</' + n.tag + '>'
     body = ''.join(render(c) for c in tree.body.children)
+    thumb_name = None
+    if thumb_node is not None:
+        m = re.fullmatch(r'data:image/(png|jpeg);base64,([A-Za-z0-9+/=\s]+)', thumb_node.attrs.get('src', ''))
+        if not m:
+            raise RuntimeError('Thumbnail must be an embedded PNG or JPEG image: ' + folder)
+        raw = base64.b64decode(m.group(2), validate=False)
+        ok = raw.startswith(b'\x89PNG\r\n\x1a\n') if m.group(1) == 'png' else raw.startswith(b'\xff\xd8\xff')
+        if not ok or len(raw) > 8_000_000:
+            raise RuntimeError('Invalid thumbnail image: ' + folder)
+        thumb_name = 'image-' + str(len(images) + 1) + '.' + ('png' if m.group(1) == 'png' else 'jpg')
+        images.append((thumb_name, raw))
+        dims = _image_dims(raw)
+        if not dims or abs(dims[0] / dims[1] - 0.8) > 0.05:
+            print('WARNING: thumbnail is not close to 4:5 (recommended 800x1000 PNG), it will be center-cropped: ' + folder, file=sys.stderr)
     if any(fid in body for fid in FORBIDDEN_IDS) or 'data:image' in body:
         raise RuntimeError('Unsafe source reference refused: ' + folder)
     if len(body) > 1_000_000:
         raise RuntimeError('Article too large: ' + folder)
-    return body, images
+    return body, images, thumb_name
 
 def drive_meta(file_id, token):
     url = 'https://www.googleapis.com/drive/v3/files/' + file_id + '?fields=name,parents,mimeType,trashed,version'
@@ -233,7 +298,7 @@ def import_archive_rows(cfg, token):
         STAGE = 'document export: ' + folder
         raw = api('https://www.googleapis.com/drive/v3/files/' + doc_id + '/export?mimeType=text%2Fhtml', token)
         STAGE = 'article sanitization: ' + folder
-        body, images = sanitize(raw.decode('utf-8'), title, folder)
+        body, images, thumb_name = sanitize(raw.decode('utf-8'), title, folder)
         export_dir = POSTS_ROOT / folder
         if export_dir.exists():
             shutil.rmtree(export_dir)
@@ -244,6 +309,8 @@ def import_archive_rows(cfg, token):
                     timestamp_utc=timestamp_utc, original_url=original_url, kind='archive',
                     html=body, images=[n for n, _ in images],
                     teaser=editorial_text(row[14]), seo_description=editorial_text(row[15]))
+        if thumb_name:
+            post['thumbnail'] = thumb_name
         (export_dir / 'post.json').write_text(json.dumps(post, ensure_ascii=False, indent=2))
         imported.append((folder, version, hashlib.sha256(raw).hexdigest()))
         print('IMPORTED: ' + folder + ' (' + str(len(images)) + ' images)')
@@ -336,7 +403,7 @@ def import_new_rows(cfg, token):
         validate_new_doc(cfg, token, meta)
         STAGE = 'new-post export and sanitization'
         raw = api('https://www.googleapis.com/drive/v3/files/' + doc_id + '/export?mimeType=text%2Fhtml', token)
-        body, images = sanitize(raw.decode('utf-8'), title, folder, archive=False)
+        body, images, thumb_name = sanitize(raw.decode('utf-8'), title, folder, archive=False)
         if not body.strip():
             raise RuntimeError('New article body is empty')
         eligibility = str(row[9]).strip()
@@ -352,6 +419,8 @@ def import_new_rows(cfg, token):
                     timestamp_utc=timestamp, original_url=None, kind='new-test' if test else 'new',
                     html=body, images=[n for n, _ in images], teaser=editorial_text(row[11]),
                     seo_description=editorial_text(row[12]), rss_eligible=not test and eligibility == 'RSS')
+        if thumb_name:
+            post['thumbnail'] = thumb_name
         (out / 'post.json').write_text(json.dumps(post, ensure_ascii=False, indent=2))
         imported.append((folder, str(meta.get('version', '')), hashlib.sha256(raw).hexdigest()))
         print('IMPORTED: new-post ' + post_id + (' (labelled test, excluded)' if test else ''))
