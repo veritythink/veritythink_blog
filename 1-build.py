@@ -73,7 +73,7 @@ CSS += '''
 :root{--red:#d73a42;--ink:#17181e;--line:#e6e7eb;--grey:#61666c}
 html,body{overflow-x:hidden}
 a:hover{color:#a72b31}
-.topbar,.masthead{background:#17181e;clip-path:inset(0 -100vmax)}
+.topbar,.masthead{background:#17181e;box-shadow:0 0 0 100vmax #17181e;clip-path:inset(0 -100vmax)}
 .topbar{padding:18px 0 0;color:#d1d1d2}.topbar .feed{color:#d1d1d2}.topbar .feed:hover,.topbar nav a:hover{color:#ff6a72}
 .topbar nav a{color:#fff}
 .masthead{position:relative;border-bottom:0;text-align:left;padding:34px 0 60px}
