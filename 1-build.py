@@ -210,9 +210,9 @@ def render_article(post, prev_post, next_post, cfg):
         note = ''
         edition_left = 'New writing'
     else:
-        kicker = 'From the archive'
+        kicker = ''
         note = ''
-        edition_left = 'The archive / No. ' + post['id']
+        edition_left = ''
     nav = ''
     if prev_post:
         nav += '<a href="' + canonical(prev_post) + '"><span class="dir">&larr; Newer</span>' + esc(prev_post['title']) + '</a>'
@@ -220,8 +220,8 @@ def render_article(post, prev_post, next_post, cfg):
         nav += '<span></span>'
     if next_post:
         nav += '<a class="next" href="' + canonical(next_post) + '"><span class="dir">Older &rarr;</span>' + esc(next_post['title']) + '</a>'
-    body = (chrome_top(cfg, edition_left, ('Original edition · ' if post['kind'] == 'archive' else '') + post['display_date'])
-            + '<main><article><div class="kicker">' + kicker + '</div><h1>' + esc(post['title']) + '</h1>'
+    body = (chrome_top(cfg, edition_left, ('' if post['kind'] == 'archive' else post['display_date']))
+            + '<main><article>' + ('<div class="kicker">' + kicker + '</div>' if kicker else '') + '<h1>' + esc(post['title']) + '</h1>'
             + '<div class="byline">Andrej Verity &nbsp; / &nbsp; <time datetime="' + post['date'] + '">' + esc(post['display_date']) + '</time></div>'
             + '<div class="body">' + post['html'] + '</div>'
             + ('<aside class="note">' + note + '</aside>' if note else '')
