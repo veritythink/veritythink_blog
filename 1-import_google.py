@@ -357,6 +357,30 @@ def import_new_rows(cfg, token):
         print('IMPORTED: new-post ' + post_id + (' (labelled test, excluded)' if test else ''))
     return imported
 
+def withdraw_posts(cfg, token):
+    """Rows set to Withdrawn are removed from the public site and feed. The Google Doc is untouched."""
+    global STAGE
+    STAGE = 'withdrawn posts'
+    folders = []
+    for row in sheet_values(cfg, token, 'Redirects!A1:P200')[1:]:
+        row = list(row) + [''] * 16
+        if str(row[5]).strip() == 'Withdrawn' and str(row[0]).strip() and str(row[2]).strip():
+            folders.append(str(row[2]).strip() + '-' + str(row[0]).strip().rstrip('/').rsplit('/', 1)[-1])
+    for row in sheet_values(cfg, token, "'New posts'!A1:N1000")[1:]:
+        row = list(row) + [''] * 14
+        if str(row[4]).strip() == 'Withdrawn' and str(row[0]).strip():
+            for snap in POSTS_ROOT.glob('*/post.json'):
+                if json.loads(snap.read_text()).get('id') == str(row[0]).strip():
+                    folders.append(snap.parent.name)
+    removed = []
+    for folder in folders:
+        target = POSTS_ROOT / folder
+        if FOLDER_RE.fullmatch(folder) and target.is_dir():
+            shutil.rmtree(target)
+            removed.append(folder)
+            print('WITHDRAWN: ' + folder + ' removed from the site; the Google Doc is untouched.')
+    return removed
+
 def import_site_config(cfg, token):
     global STAGE
     STAGE = 'site config read'
@@ -393,6 +417,7 @@ def main():
         raise RuntimeError('Registry spreadsheet is outside the approved folder')
     imported = import_archive_rows(cfg, token)
     new_imports = import_new_rows(cfg, token)
+    withdrawn = withdraw_posts(cfg, token)
     import_site_config(cfg, token)
     proof = {'source_mode': 'private-google-readonly',
              'imported_at_utc': __import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat(),
@@ -400,7 +425,7 @@ def main():
              'new_posts_imported': len(new_imports)}
     (ROOT / 'source-proof.json').write_text(json.dumps(proof, indent=2))
     print('PASS: ' + str(len(imported)) + ' gated archive post(s) imported. No source IDs exported.')
-    output_publish(bool(imported) or bool(new_imports))
+    output_publish(bool(imported) or bool(new_imports) or bool(withdrawn))
 
 if __name__ == '__main__':
     try:
