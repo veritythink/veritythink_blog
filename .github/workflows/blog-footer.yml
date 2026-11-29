@@ -1,0 +1,40 @@
+name: Blog footer
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Edit
+        run: |
+          python3 - <<'PYEOF'
+          import re
+          p = '1-build.py'
+          s = open(p, encoding='utf-8').read()
+          css = ("footer{background:var(--ink);color:#d1d1d2;padding:40px 6vw;font:14px/1.6 system-ui,sans-serif;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}\n"
+                 "footer a{color:#fff;text-decoration:none;border-bottom:1px solid var(--red)}footer a:hover{color:var(--red)}\n"
+                 ".footLinks{display:flex;gap:24px;flex-wrap:wrap}\n")
+          s, n1 = re.subn(r'^footer\{border-top.*\n^footer a\{.*\n', lambda m: css, s, flags=re.M)
+          links = [('Blog','https://blog.veritythink.com/'),('Reading Room','https://veritythink.com/papers/'),('Workshop','https://workshop.veritythink.com/'),('About','https://veritythink.com/about/'),('Contact','https://veritythink.com/contact/'),('LinkedIn','https://www.linkedin.com/in/andrejverity/')]
+          inner = ''.join('<a href="%s">%s</a>' % (u, l) for l, u in links)
+          new = ("    return ('</div><footer class=\"sans\"><span>&copy; Andrej Verity &middot; verity&bull;think &middot; Humanitarian ideas. Technology. Possibility.</span>'\n"
+                 "            '<div class=\"footLinks\">" + inner + "</div></footer></body></html>')\n")
+          s, n2 = re.subn(r"^    return \('<footer><span>.*\n.*</footer></div></body></html>'\)\n", lambda m: new, s, flags=re.M)
+          print('css', n1, 'foot', n2)
+          s = s.replace("('Papers', ", "('Reading Room', ")
+          assert n1 == 1 and n2 == 1
+          open(p, 'w', encoding='utf-8').write(s)
+          PYEOF
+      - name: Commit and push
+        run: |
+          if git diff --quiet; then echo 'No change.'; else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Menu and footer consistency"
+            git push
+          fi
