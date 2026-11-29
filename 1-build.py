@@ -62,8 +62,9 @@ h1{font:normal clamp(36px,6vw,56px)/1.08 Georgia,serif;letter-spacing:-.03em;mar
 .postnav a{text-decoration:none;color:var(--ink);max-width:46%}.postnav a:hover{color:var(--red)}
 .postnav .dir{display:block;font:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--grey);margin-bottom:4px}
 .postnav .next{text-align:right;margin-left:auto}
-footer{border-top:1px solid var(--line);padding:22px 0 40px;display:flex;justify-content:space-between;gap:20px;font:11px/1.7 system-ui,sans-serif;color:var(--grey)}
-footer a{color:var(--grey)}footer a:hover{color:var(--red)}
+footer{background:var(--ink);color:#d1d1d2;padding:40px 6vw;font:14px/1.6 system-ui,sans-serif;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+footer a{color:#fff;text-decoration:none;border-bottom:1px solid var(--red)}footer a:hover{color:var(--red)}
+.footLinks{display:flex;gap:24px;flex-wrap:wrap}
 @media(max-width:600px){.wrap{padding:0 20px}.topbar nav a{margin-left:14px}.masthead{padding-top:24px}.tagline{letter-spacing:.11em}
 article{margin-top:34px}.body{font-size:18px}.body>p:first-child{font-size:21px}footer{display:block}.postnav{flex-direction:column}.postnav a{max-width:100%}.postnav .next{text-align:left}}
 '''
@@ -206,8 +207,8 @@ def nav_items(cfg):
 
 def chrome_foot(cfg):
     nav = ' &nbsp;·&nbsp; '.join('<a href="' + esc(u) + '">' + esc(l) + '</a>' for l, u in nav_items(cfg))
-    return ('<footer><span>' + esc(cfg['site_title']) + ' / An independent space for ideas.</span>'
-            '<span><a href="https://veritythink.com/contact/">Contact</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/andrejverity/">LinkedIn</a> &nbsp;·&nbsp; <a href="' + BASE + '/feed.xml">RSS feed</a></span></footer></div></body></html>')
+    return ('</div><footer class="sans"><span>&copy; Andrej Verity &middot; verity&bull;think &middot; Humanitarian ideas. Technology. Possibility.</span>'
+            '<div class="footLinks"><a href="https://blog.veritythink.com/">Blog</a><a href="https://veritythink.com/papers/">Reading Room</a><a href="https://workshop.veritythink.com/">Workshop</a><a href="https://veritythink.com/about/">About</a><a href="https://veritythink.com/contact/">Contact</a><a href="https://www.linkedin.com/in/andrejverity/">LinkedIn</a></div></footer></body></html>')
 
 def canonical(post):
     return BASE + '/post/' + post['date'] + '-' + post['slug'] + '/'
