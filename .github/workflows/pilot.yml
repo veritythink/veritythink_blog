@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: contains(fromJSON('["andrejverity/veritythink_blog","veritythink/veritythink_blog"]'), github.repository) && github.ref == 'refs/heads/main'
+    if: github.repository == 'veritythink/veritythink_blog' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
