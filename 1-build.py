@@ -178,7 +178,7 @@ def page_head(title, cfg, extra_css='', post=None):
             + '<link rel="icon" type="image/png" sizes="96x96" href="' + BASE + '/favicon-96x96.png">'
             + metadata + '<title>' + esc(title) + '</title><style>' + CSS + extra_css + '</style></head><body>')
 
-SHARED_MENU = [('Home', 'https://veritythink.com/'), ('Blog', 'https://blog.veritythink.com/'), ('Papers', 'https://veritythink.com/papers/'), ('Workshop', 'https://workshop.veritythink.com/'), ('About', 'https://veritythink.com/about/')]
+SHARED_MENU = [('Home', 'https://veritythink.com/'), ('Blog', 'https://blog.veritythink.com/'), ('Reading Room', 'https://veritythink.com/papers/'), ('Workshop', 'https://workshop.veritythink.com/'), ('About', 'https://veritythink.com/about/')]
 
 def chrome_top(cfg, edition_left='', edition_right=''):
     nav = ''.join('<a href="' + esc(u) + '">' + esc(l) + '</a>' for l, u in nav_items(cfg))
