@@ -135,7 +135,7 @@ def _image_dims(d):
             i += 2 + n
     return None
 
-def sanitize(source, title, folder, archive=True):
+def sanitize(source, title, folder, archive=True, preserve_inline_emphasis=False):
     tree = Tree()
     tree.feed(source)
     if tree.body is None:
@@ -172,7 +172,7 @@ def sanitize(source, title, folder, archive=True):
     images = []
     allowed = {'p', 'a', 'img', 'strong', 'em', 'b', 'i', 'u', 'br', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'blockquote', 'hr'}
     forbidden = {'script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button'}
-    def render(n):
+    def render(n, in_heading=False):
         if not isinstance(n, Node):
             return html.escape(n, quote=False)
         if n.tag in forbidden:
@@ -194,7 +194,22 @@ def sanitize(source, title, folder, archive=True):
             if not alt or any(x in alt.lower() for x in ('docs.google.com', 'drive.google.com', '<', 'data:image')) or any(fid in alt for fid in FORBIDDEN_IDS):
                 alt = generic
             return '<img src="images/' + name + '" alt="' + html.escape(alt, quote=True) + '" loading="lazy"/>'
-        inner = ''.join(render(c) for c in n.children)
+        in_heading = in_heading or n.tag in {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'}
+        inner = ''.join(render(c, in_heading) for c in n.children)
+        # Docs exports deliberate emphasis as inline span styles rather than
+        # semantic tags. Translate only known values; never carry CSS through.
+        # Unchanged posts keep their published rendering. Headings already get
+        # their weight from the blog theme, so don't wrap them in strong tags.
+        if preserve_inline_emphasis and n.tag == 'span' and n.text().strip():
+            styles = {}
+            for declaration in n.attrs.get('style', '').lower().split(';'):
+                key, sep, value = declaration.partition(':')
+                if sep:
+                    styles[key.strip()] = value.strip()
+            if styles.get('font-style') == 'italic':
+                inner = '<em>' + inner + '</em>'
+            if not in_heading and styles.get('font-weight') in {'bold', '700', '800', '900'}:
+                inner = '<strong>' + inner + '</strong>'
         if n.tag == 'p' and not n.text().strip() and not n.contains_image():
             return ''
         if n.tag not in allowed:
@@ -407,7 +422,12 @@ def import_new_rows(cfg, token):
         validate_new_doc(cfg, token, meta)
         STAGE = 'new-post export and sanitization'
         raw = api('https://www.googleapis.com/drive/v3/files/' + doc_id + '/export?mimeType=text%2Fhtml', token)
-        body, images, thumb_name = sanitize(raw.decode('utf-8'), title, folder, archive=False)
+        # Opt in by post ID so a formatting correction does not restyle
+        # previously published articles on the same deploy.
+        body, images, thumb_name = sanitize(
+            raw.decode('utf-8'), title, folder, archive=False,
+            preserve_inline_emphasis=(post_id == 'vt-0003'),
+        )
         if not body.strip():
             raise RuntimeError('New article body is empty')
         eligibility = str(row[9]).strip()
