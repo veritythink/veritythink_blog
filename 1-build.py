@@ -161,6 +161,25 @@ def page_head(title, cfg, extra_css='', post=None):
                 '<meta name="twitter:card" content="summary">'
                 '<meta name="twitter:title" content="' + esc(title) + '">'
                 '<meta name="twitter:description" content="' + esc(description) + '">')
+    if not post:  # blog home: fixed share card (social-card.jpg in the repo root)
+        home_title = 'verity\u2022think blog | Andrej Verity'
+        home_desc = "Andrej Verity's writing on humanitarian work and technology, from 2011 to today."
+        card_url = SITE_URL + BASE + '/social-card.jpg'
+        card_alt = 'The blog, since 2011. Art from three posts.'
+        metadata = ('<meta name="description" content="' + esc(home_desc) + '">'
+                    '<link rel="canonical" href="' + esc(url) + '">'
+                    '<meta property="og:title" content="' + esc(home_title) + '">'
+                    '<meta property="og:description" content="' + esc(home_desc) + '">'
+                    '<meta property="og:url" content="' + esc(url) + '">'
+                    '<meta property="og:site_name" content="' + esc(cfg['site_title']) + '">'
+                    '<meta property="og:type" content="website">'
+                    '<meta property="og:image" content="' + esc(card_url) + '">'
+                    '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+                    '<meta property="og:image:alt" content="' + esc(card_alt) + '">'
+                    '<meta name="twitter:card" content="summary_large_image">'
+                    '<meta name="twitter:title" content="' + esc(home_title) + '">'
+                    '<meta name="twitter:description" content="' + esc(home_desc) + '">'
+                    '<meta name="twitter:image" content="' + esc(card_url) + '">')
     if post and post.get('thumbnail'):
         img_url = SITE_URL + canonical(post) + 'images/' + post['thumbnail']
         metadata += '<meta property="og:image" content="' + esc(img_url) + '"><meta name="twitter:image" content="' + esc(img_url) + '">'
@@ -355,6 +374,7 @@ def build():
     (OUT / 'index.html').write_text(render_index(archive, cfg))
     if cfg['rss_enabled']:
         (OUT / 'feed.xml').write_text(render_feed([p for p in archive if p.get('rss_eligible', True)], cfg))
+    shutil.copyfile(ROOT / 'social-card.jpg', OUT / 'social-card.jpg')
     (OUT / 'robots.txt').write_text('User-agent: *\nAllow: /\n')
     (OUT / 'favicon-96x96.png').write_bytes(__import__('base64').b64decode(FAVICON_B64))
     manifest = {'posts': [{'folder': p['date'] + '-' + p['slug'], 'post_id': p['id'], 'date': p['date'], 'kind': p['kind']} for p in archive + test],
